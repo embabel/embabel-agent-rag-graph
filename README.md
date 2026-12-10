@@ -212,8 +212,9 @@ moves to a new Drivine. Postgres and Oracle keep the graph in tables whose layou
   ```
 
   `StoreLayoutDeclarations` declares the fields of the nodes this module saves. Floats or dates an
-  application keeps in a chunk's, a document's or a section's `metadata.` properties, or in an entity's
-  own properties, are its own to declare, added to the list:
+  application keeps in a chunk's, a document's or a section's `metadata.` properties, in an entity's
+  own properties, or in the properties of an entity relationship (`createRelationship` and
+  `mergeRelationship`, declared under the relationship's type), are its own to declare, added to the list:
   `StoreLayoutDeclarations.all() + Declaration("Chunk", "metadata.score", Kind.FLOAT)`. An undeclared
   one is kept as layout 1 held it: a whole-number float as an integer, a date as text.
 

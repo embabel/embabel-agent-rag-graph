@@ -32,8 +32,8 @@ import org.drivine.migration.StoreLayoutMigration
  * so a new float or temporal field of a fragment in [SAVED_FRAGMENTS] is declared with no change here.
  *
  * A property bag's values are not declared: a chunk's, a document's or a section's `metadata.` properties, and an
- * entity's own properties, are whatever the application put there. One that holds floats or dates is declared by the
- * application, beside these:
+ * entity's own properties, and the properties of an entity relationship (declared under its relationship type), are
+ * whatever the application put there. One that holds floats or dates is declared by the application, beside these:
  *
  * ```kotlin
  * val report = StoreLayoutMigration(provider).migrate(
