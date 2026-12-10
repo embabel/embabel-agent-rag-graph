@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The classpath of Fixture050.java: Drivine 0.5.0 and the Postgres driver, and nothing of this module.
+
+  Not a module of the build. The main pom's exec-maven-plugin runs this pom's copy-dependencies into
+  target/store-layout-050-lib before the tests, and PostgresStoreLayoutUpgradeTest runs Fixture050.java on that
+  classpath in a JVM of its own, so the graph it reads is the store layout 0.5.0 itself writes.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.embabel.agent</groupId>
+    <artifactId>embabel-agent-rag-graph-store-layout-050</artifactId>
+    <version>1</version>
+    <packaging>pom</packaging>
+
+    <dependencies>
+        <!-- The Drivine release that wrote this module's stores before the move to 10.1.0: store layout 1. -->
+        <dependency>
+            <groupId>org.drivine</groupId>
+            <artifactId>drivine4j</artifactId>
+            <version>0.5.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.13</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+            </plugin>
+        </plugins>
+    </build>
+</project>
