@@ -222,8 +222,10 @@ moves to a new Drivine. Postgres and Oracle keep the graph in tables whose layou
   Pump of the graph's tables), and run it outside any transaction of the application's. It drops the
   old layout's indexes and makes none: the next `provision()` makes them again. Drivine's
   [store layout migration guide](https://github.com/liberation-data/drivine4j/blob/main/docs/19-migrating-a-store-layout.md)
-  has the statuses, resuming and collisions. `PostgresStoreLayoutUpgradeTest` writes a store with
-  Drivine 0.5.0 and moves it this way.
+  has the statuses, resuming and collisions. The migration takes two connections from the provider's pool
+  at once, so the pool needs room for both. `PostgresStoreLayoutUpgradeTest` writes a store with
+  Drivine 0.5.0 and moves it this way; the same steps move an Oracle store (Drivine tests that migration
+  on Oracle), but no test here writes one.
 - **A store in a later layout** is brought up to date by Drivine on first use, keeping its rows, when the
   datasource's user owns the graph's tables. Where the application connects as a user that may not
   alter them, open the store once as the owner first (on Postgres, see
