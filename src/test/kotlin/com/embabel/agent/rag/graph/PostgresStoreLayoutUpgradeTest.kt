@@ -36,7 +36,6 @@ import org.drivine.mapper.SubtypeRegistry
 import org.drivine.migration.MigrationReport
 import org.drivine.migration.StoreLayoutMigration
 import org.drivine.query.QuerySpecification
-import org.drivine.test.PostgresTestContainer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -50,8 +49,13 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.EnableAspectJAutoProxy
 import org.springframework.context.annotation.Primary
 import org.springframework.context.annotation.Profile
+import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.ActiveProfiles
+import org.testcontainers.containers.GenericContainer
+import org.testcontainers.containers.wait.strategy.Wait
+import org.testcontainers.utility.DockerImageName
 import java.io.File
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /**
@@ -65,6 +69,7 @@ import java.util.concurrent.TimeUnit
  */
 @SpringBootTest(classes = [PostgresStoreLayoutUpgradeTest.Config::class])
 @ActiveProfiles("postgres-store-layout-050")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class PostgresStoreLayoutUpgradeTest {
 
     @Configuration
@@ -78,12 +83,12 @@ class PostgresStoreLayoutUpgradeTest {
         fun dataSourceMap(): DataSourceMap = DataSourceMap(
             mapOf(
                 "graph" to ConnectionProperties(
-                    host = PostgresTestContainer.getConnectionHost(),
-                    port = PostgresTestContainer.getConnectionPort(),
-                    userName = PostgresTestContainer.getConnectionUsername(),
-                    password = PostgresTestContainer.getConnectionPassword(),
+                    host = POSTGRES.host,
+                    port = POSTGRES.getMappedPort(POSTGRES_PORT),
+                    userName = USER,
+                    password = PASSWORD,
                     type = DatabaseType.POSTGRES,
-                    databaseName = PostgresTestContainer.DATABASE,
+                    databaseName = DATABASE,
                     defaultGraphPath = GRAPH,
                 )
             )
@@ -163,6 +168,31 @@ class PostgresStoreLayoutUpgradeTest {
         val GRAPH = "rag_layout_050_" + java.util.UUID.randomUUID().toString().take(8)
         const val DOCUMENT_ID = "doc-050"
 
+        private const val POSTGRES_PORT = 5432
+        private const val DATABASE = "rag"
+        private const val USER = "rag"
+        private const val PASSWORD = "rag"
+
+        /**
+         * A Postgres of this test's own, started by [writeWithDrivine050AndMigrate] and stopped by Testcontainers when
+         * the run ends. The other Postgres tests' contexts stay cached on the shared container, holding their pools'
+         * connections, so by the time this test runs in a full suite that one has none to spare for 0.5.0's writer.
+         * The image is the shared container's: pgvector, which vector search wants.
+         */
+        private val POSTGRES: GenericContainer<*> by lazy {
+            GenericContainer(DockerImageName.parse(System.getProperty("test.postgres.image") ?: "pgvector/pgvector:pg17"))
+                .withExposedPorts(POSTGRES_PORT)
+                .withEnv("POSTGRES_DB", DATABASE)
+                .withEnv("POSTGRES_USER", USER)
+                .withEnv("POSTGRES_PASSWORD", PASSWORD)
+                // The image's first start runs its setup on a server of its own and stops it.
+                .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\s", 2))
+                .withStartupTimeout(Duration.ofMinutes(1))
+                .apply { start() }
+        }
+
+        private fun jdbcUrl() = "jdbc:postgresql://${POSTGRES.host}:${POSTGRES.getMappedPort(POSTGRES_PORT)}/$DATABASE"
+
         val EMBEDDINGS = DeterministicEmbeddingModel()
 
         /** Each chunk's id and text, in order. */
@@ -189,8 +219,7 @@ class PostgresStoreLayoutUpgradeTest {
             if (::migration.isInitialized) return
             writeWithDrivine050()
             val provider = JdbcConnectionProvider.pooled(
-                "layout-050", DatabaseType.POSTGRES, PostgresTestContainer.getJdbcUrl(),
-                PostgresTestContainer.getConnectionUsername(), PostgresTestContainer.getConnectionPassword(),
+                "layout-050", DatabaseType.POSTGRES, jdbcUrl(), USER, PASSWORD,
                 graphName = GRAPH,
             )
             try {
@@ -216,8 +245,7 @@ class PostgresStoreLayoutUpgradeTest {
             val java = File(System.getProperty("java.home"), "bin/java").path
             val process = ProcessBuilder(
                 java, "-cp", "${LIB.path}${File.separator}*", FIXTURE.path,
-                PostgresTestContainer.getJdbcUrl(), PostgresTestContainer.getConnectionUsername(),
-                PostgresTestContainer.getConnectionPassword(), GRAPH, chunks.path,
+                jdbcUrl(), USER, PASSWORD, GRAPH, chunks.path,
             ).redirectErrorStream(true).redirectOutput(output).start()
             check(process.waitFor(5, TimeUnit.MINUTES)) {
                 process.destroyForcibly()
