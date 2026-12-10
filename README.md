@@ -195,6 +195,38 @@ What differs on Postgres:
   has not been measured on Postgres.
 - `reembedAll` over stored embeddings of mixed dimensions has not been verified on Postgres.
 
+### A Postgres or Oracle store from an earlier release
+
+Neo4j, Memgraph and FalkorDB hold values natively, and a store on them needs nothing when this module
+moves to a new Drivine. Postgres and Oracle keep the graph in tables whose layout Drivine versions:
+
+- **A store this module wrote on Drivine 0.7.0 or earlier** (up to and including the builds on Drivine
+  0.5.0) is in store layout 1. Drivine 10 refuses it on its first connection with a
+  `StoreLayoutException` naming the graph. Migrate it once, in place, with Drivine's
+  `StoreLayoutMigration`, told what layout 1 can't tell by `StoreLayoutDeclarations`:
+
+  ```kotlin
+  val migration = StoreLayoutMigration(provider) // a JdbcConnectionProvider for the graph
+  val dryRun = migration.migrate(StoreLayoutDeclarations.all(), dryRun = true) // writes nothing; read it first
+  val report = migration.migrate(StoreLayoutDeclarations.all()) // MIGRATED, or a status that says why not
+  ```
+
+  Stop everything that writes to the graph and take a backup first (`pg_dump -t '<graph>_*'`, or Data
+  Pump of the graph's tables), and run it outside any transaction of the application's. It drops the
+  old layout's indexes and makes none: the next `provision()` makes them again. Drivine's
+  [store layout migration guide](https://github.com/liberation-data/drivine4j/blob/main/docs/19-migrating-a-store-layout.md)
+  has the statuses, resuming and collisions. `PostgresStoreLayoutUpgradeTest` writes a store with
+  Drivine 0.5.0 and moves it this way.
+- **A store in a later layout** is brought up to date by Drivine on first use, keeping its rows, when the
+  datasource's user owns the graph's tables. Where the application connects as a user that may not
+  alter them, open the store once as the owner first (on Postgres, see
+  [store layout 17](https://drivine.org/store-layout/17/)); until then ensuring the graph fails with an
+  error that says so.
+
+Either way `provision()` makes the store's indexes on its own auto-commit connection, so the user it
+runs as needs the rights to create them. An index Drivine finds in another shape is logged as drift
+and left in place; the one the store rebuilds is a vector index at another width, when it is asked to.
+
 ### Filtered vector search and `k`
 
 `k` handed to a vector index is the HNSW **search beam width**, not merely a row count, and `where {}`

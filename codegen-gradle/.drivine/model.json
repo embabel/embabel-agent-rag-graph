@@ -1,0 +1,898 @@
+{
+  "$comment": "Drivine model file: this module's fragments, relationship fragments and views, written by the build. Drivine Studio reads it to browse the model and query the data. Keep it in source control: the build rewrites it when the model changes, and CI checks that it is current. Format: https://github.com/liberation-data/drivine-cypher-spec/tree/main/model",
+  "format": "drivine-model/1",
+  "generator": {
+    "library": "drivine4j",
+    "version": "10.1.0",
+    "language": "kotlin"
+  },
+  "module": "codegen-gradle",
+  "fragments": [
+    {
+      "id": "com.embabel.agent.rag.graph.model.ChunkNode",
+      "name": "ChunkNode",
+      "labels": [
+        "Chunk",
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "stamp": true,
+      "bags": [
+        {
+          "field": "freeFormMetadata",
+          "prefix": "metadata.",
+          "type": "any"
+        }
+      ],
+      "properties": [
+        {
+          "name": "chunkIndex",
+          "stored": "chunk_index",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "containerSectionId",
+          "stored": "container_section_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "containerSectionTitle",
+          "stored": "container_section_title",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "containerSectionUrl",
+          "stored": "container_section_url",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "embedding",
+          "stored": "embedding",
+          "type": "list",
+          "of": "float",
+          "nullable": true,
+          "vector": {
+            "similarity": "COSINE"
+          },
+          "source": "kotlin.collections.List<kotlin.Float>"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "leafSectionId",
+          "stored": "leaf_section_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "leafSectionTitle",
+          "stored": "leaf_section_title",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "leafSectionUrl",
+          "stored": "leaf_section_url",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentTitle",
+          "stored": "root_document_title",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "sequenceNumber",
+          "stored": "sequence_number",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "text",
+          "stored": "text",
+          "type": "string",
+          "nullable": false,
+          "index": "fullText",
+          "source": "kotlin.String"
+        },
+        {
+          "name": "totalChunks",
+          "stored": "total_chunks",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "uri",
+          "stored": "uri",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "urtext",
+          "stored": "urtext",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ChunkPlaceFragment",
+      "name": "ChunkPlaceFragment",
+      "labels": [
+        "Chunk"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "containerSectionId",
+          "stored": "container_section_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "index": "range",
+          "source": "kotlin.String"
+        },
+        {
+          "name": "leafSectionId",
+          "stored": "leaf_section_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "sequenceNumber",
+          "stored": "sequence_number",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ContainerSectionHeading",
+      "name": "ContainerSectionHeading",
+      "labels": [
+        "ContainerSection",
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "depth",
+          "stored": "depth",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ContainerSectionNode",
+      "name": "ContainerSectionNode",
+      "labels": [
+        "ContainerSection",
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "bags": [
+        {
+          "field": "metadata",
+          "prefix": "metadata.",
+          "type": "any"
+        }
+      ],
+      "properties": [
+        {
+          "name": "depth",
+          "stored": "depth",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "uri",
+          "stored": "uri",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ContentElementFragment",
+      "name": "ContentElementFragment",
+      "labels": [
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "index": "range",
+          "source": "kotlin.String"
+        },
+        {
+          "name": "text",
+          "stored": "text",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "uri",
+          "stored": "uri",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ContentElementNode",
+      "name": "ContentElementNode",
+      "labels": [
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "subtypes": [
+        "com.embabel.agent.rag.graph.model.ChunkNode",
+        "com.embabel.agent.rag.graph.model.ContainerSectionNode",
+        "com.embabel.agent.rag.graph.model.DocumentNode",
+        "com.embabel.agent.rag.graph.model.LeafSectionNode"
+      ],
+      "properties": [
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "uri",
+          "stored": "uri",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.DocumentNode",
+      "name": "DocumentNode",
+      "labels": [
+        "Document",
+        "ContentRoot",
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "bags": [
+        {
+          "field": "metadata",
+          "prefix": "metadata.",
+          "type": "any"
+        }
+      ],
+      "properties": [
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ingestionTimestampMillis",
+          "stored": "ingestionTimestamp",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "uri",
+          "stored": "uri",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.EntityNode",
+      "name": "EntityNode",
+      "labels": [
+        "__Entity__"
+      ],
+      "nodeId": "id",
+      "labelSet": {
+        "field": "labels"
+      },
+      "bags": [
+        {
+          "field": "properties",
+          "prefix": "",
+          "flat": true,
+          "type": "any"
+        }
+      ],
+      "properties": [
+        {
+          "name": "description",
+          "stored": "description",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "embedding",
+          "stored": "embedding",
+          "type": "list",
+          "of": "float",
+          "nullable": true,
+          "vector": {
+            "similarity": "COSINE"
+          },
+          "source": "kotlin.collections.List<kotlin.Float>"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "lastModifiedDate",
+          "stored": "lastModifiedDate",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "name",
+          "stored": "name",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ],
+      "indexes": [
+        {
+          "kind": "fullText",
+          "properties": [
+            "name",
+            "description"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.LeafSectionHeading",
+      "name": "LeafSectionHeading",
+      "labels": [
+        "LeafSection",
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "depth",
+          "stored": "depth",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.LeafSectionNode",
+      "name": "LeafSectionNode",
+      "labels": [
+        "LeafSection",
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "bags": [
+        {
+          "field": "metadata",
+          "prefix": "metadata.",
+          "type": "any"
+        }
+      ],
+      "properties": [
+        {
+          "name": "depth",
+          "stored": "depth",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "text",
+          "stored": "text",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "uri",
+          "stored": "uri",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.MentioningProposition",
+      "name": "MentioningProposition",
+      "labels": [
+        "Proposition"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "contextId",
+          "stored": "contextId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.SectionHeadingNode",
+      "name": "SectionHeadingNode",
+      "labels": [
+        "ContentElement"
+      ],
+      "nodeId": "id",
+      "subtypes": [
+        "com.embabel.agent.rag.graph.model.ContainerSectionHeading",
+        "com.embabel.agent.rag.graph.model.LeafSectionHeading"
+      ],
+      "properties": [
+        {
+          "name": "depth",
+          "stored": "depth",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "ordinal",
+          "stored": "ordinal",
+          "type": "int",
+          "nullable": true,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "parentId",
+          "stored": "parentId",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "rootDocumentId",
+          "stored": "root_document_id",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    }
+  ],
+  "relationshipFragments": [],
+  "views": [
+    {
+      "id": "com.embabel.agent.rag.graph.model.ChunkExpandView",
+      "name": "ChunkExpandView",
+      "root": {
+        "field": "chunk",
+        "fragment": "com.embabel.agent.rag.graph.model.ChunkNode"
+      },
+      "relationships": [
+        {
+          "field": "following",
+          "type": "NEXT_CHUNK",
+          "direction": "OUTGOING",
+          "target": "com.embabel.agent.rag.graph.model.ChunkNode",
+          "many": true,
+          "required": false,
+          "maxDepth": 50,
+          "readOnly": true
+        },
+        {
+          "field": "preceding",
+          "type": "NEXT_CHUNK",
+          "direction": "INCOMING",
+          "target": "com.embabel.agent.rag.graph.model.ChunkNode",
+          "many": true,
+          "required": false,
+          "maxDepth": 50,
+          "readOnly": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ContentTreeView",
+      "name": "ContentTreeView",
+      "root": {
+        "field": "element",
+        "fragment": "com.embabel.agent.rag.graph.model.ContentElementFragment"
+      },
+      "relationships": [
+        {
+          "field": "children",
+          "type": "HAS_PARENT",
+          "direction": "INCOMING",
+          "target": "com.embabel.agent.rag.graph.model.ContentTreeView",
+          "many": true,
+          "required": false,
+          "maxDepth": 10
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.EntityInContextView",
+      "name": "EntityInContextView",
+      "root": {
+        "field": "entity",
+        "fragment": "com.embabel.agent.rag.graph.model.EntityNode"
+      },
+      "relationships": [
+        {
+          "field": "mentionedBy",
+          "type": "MENTIONS",
+          "direction": "INCOMING",
+          "target": "com.embabel.agent.rag.graph.model.MentioningProposition",
+          "many": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.NextChunkLinkView",
+      "name": "NextChunkLinkView",
+      "root": {
+        "field": "chunk",
+        "fragment": "com.embabel.agent.rag.graph.model.ChunkPlaceFragment"
+      },
+      "relationships": [
+        {
+          "field": "next",
+          "type": "NEXT_CHUNK",
+          "direction": "OUTGOING",
+          "target": "com.embabel.agent.rag.graph.model.ChunkPlaceFragment",
+          "many": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ParentLinkView",
+      "name": "ParentLinkView",
+      "root": {
+        "field": "element",
+        "fragment": "com.embabel.agent.rag.graph.model.ContentElementFragment"
+      },
+      "relationships": [
+        {
+          "field": "parent",
+          "type": "HAS_PARENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.agent.rag.graph.model.ContentElementFragment",
+          "many": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.TypedContentTreeView",
+      "name": "TypedContentTreeView",
+      "root": {
+        "field": "element",
+        "fragment": "com.embabel.agent.rag.graph.model.ContentElementNode"
+      },
+      "relationships": [
+        {
+          "field": "children",
+          "type": "HAS_PARENT",
+          "direction": "INCOMING",
+          "target": "com.embabel.agent.rag.graph.model.TypedContentTreeView",
+          "many": true,
+          "required": false,
+          "maxDepth": 10
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.agent.rag.graph.model.ZoomOutView",
+      "name": "ZoomOutView",
+      "root": {
+        "field": "element",
+        "fragment": "com.embabel.agent.rag.graph.model.ContentElementFragment"
+      },
+      "relationships": [
+        {
+          "field": "parent",
+          "type": "HAS_PARENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.agent.rag.graph.model.ContentElementNode",
+          "many": false,
+          "required": false
+        }
+      ]
+    }
+  ]
+}

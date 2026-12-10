@@ -19,7 +19,7 @@
 
     <properties>
         <embabel-agent.version>1.5.3</embabel-agent.version>
-        <drivine.version>0.5.0</drivine.version>
+        <drivine.version>10.1.0</drivine.version>
         <!-- Overrides the parent's default: the Drivine KSP-generated DSL uses context parameters
              (Kotlin 2.2+), so this module and its codegen-gradle build compile with 2.3.21. -->
         <kotlin.version>2.3.21</kotlin.version>
@@ -27,6 +27,10 @@
              below swaps in gradlew.bat, because exec-maven-plugin hands the path straight to
              CreateProcess, which rejects the extensionless shell script with error=193. -->
         <codegen.gradlew>${project.basedir}/codegen-gradle/gradlew</codegen.gradlew>
+        <!-- The Maven that copies Drivine 0.5.0's classpath for PostgresStoreLayoutUpgradeTest: the one running
+             this build. The `windows` profile swaps in mvn.cmd, as it does gradlew.bat. -->
+        <store-layout-050.mvn>${maven.home}/bin/mvn</store-layout-050.mvn>
+        <skipTests>false</skipTests>
     </properties>
 
     <profiles>
@@ -39,6 +43,7 @@
             </activation>
             <properties>
                 <codegen.gradlew>${project.basedir}/codegen-gradle/gradlew.bat</codegen.gradlew>
+                <store-layout-050.mvn>${maven.home}/bin/mvn.cmd</store-layout-050.mvn>
             </properties>
         </profile>
     </profiles>
@@ -213,7 +218,39 @@
                             </arguments>
                         </configuration>
                     </execution>
+                    <!-- Drivine 0.5.0's classpath, for the graph PostgresStoreLayoutUpgradeTest upgrades: see
+                         src/test/store-layout-050. Its own Maven run, so 0.5.0 never meets this module's Drivine. -->
+                    <execution>
+                        <id>store-layout-050-classpath</id>
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <executable>${store-layout-050.mvn}</executable>
+                            <workingDirectory>${project.basedir}/src/test/store-layout-050</workingDirectory>
+                            <arguments>
+                                <argument>-B</argument>
+                                <argument>-q</argument>
+                                <argument>-Dmaven.repo.local=${settings.localRepository}</argument>
+                                <argument>dependency:copy-dependencies</argument>
+                                <argument>-DoutputDirectory=${project.build.directory}/store-layout-050-lib</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
                 </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <store-layout-050.lib>${project.build.directory}/store-layout-050-lib</store-layout-050.lib>
+                        <store-layout-050.fixture>${project.basedir}/src/test/store-layout-050/Fixture050.java</store-layout-050.fixture>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
 
             <!-- `mvn clean` also removes the Gradle codegen output. `codegen-gradle/build/` is gitignored
