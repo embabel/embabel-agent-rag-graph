@@ -211,6 +211,12 @@ moves to a new Drivine. Postgres and Oracle keep the graph in tables whose layou
   val report = migration.migrate(StoreLayoutDeclarations.all()) // MIGRATED, or a status that says why not
   ```
 
+  `StoreLayoutDeclarations` declares the fields of the nodes this module saves. Floats or dates an
+  application keeps in a chunk's, a document's or a section's `metadata.` properties, or in an entity's
+  own properties, are its own to declare, added to the list:
+  `StoreLayoutDeclarations.all() + Declaration("Chunk", "metadata.score", Kind.FLOAT)`. An undeclared
+  one is kept as layout 1 held it: a whole-number float as an integer, a date as text.
+
   Stop everything that writes to the graph and take a backup first (`pg_dump -t '<graph>_*'`, or Data
   Pump of the graph's tables), and run it outside any transaction of the application's. It drops the
   old layout's indexes and makes none: the next `provision()` makes them again. Drivine's

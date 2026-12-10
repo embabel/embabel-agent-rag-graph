@@ -121,10 +121,11 @@ class PostgresStoreLayoutUpgradeTest {
     fun `the migration moves it with the module's declarations`() {
         assertEquals(MigrationReport.Status.DRY_RUN, dryRun.status, "dry run: ${dryRun.message}")
         assertEquals(MigrationReport.Status.MIGRATED, migration.status, "migration: ${migration.message}")
-        // A document and its chunks, and their three HAS_PARENT and two NEXT_CHUNK links, at the least.
+        // A document, its chunks, and their HAS_PARENT and NEXT_CHUNK links, at the least.
         assertTrue(migration.tables.values.sumOf { it.rows } >= 1 + CHUNKS.size + CHUNKS.size + CHUNKS.size - 1) {
             "the migration read the rows 0.5.0 wrote: ${migration.tables}"
         }
+        assertTrue(dryRun.kept.isEmpty() && dryRun.collisions.isEmpty()) { "nothing kept or colliding: $dryRun" }
     }
 
     @Test
@@ -158,7 +159,8 @@ class PostgresStoreLayoutUpgradeTest {
 
     companion object {
 
-        const val GRAPH = "rag_layout_050"
+        /** A graph of each run's own, so a reused container never holds one this test migrated before. */
+        val GRAPH = "rag_layout_050_" + java.util.UUID.randomUUID().toString().take(8)
         const val DOCUMENT_ID = "doc-050"
 
         val EMBEDDINGS = DeterministicEmbeddingModel()
@@ -183,6 +185,8 @@ class PostgresStoreLayoutUpgradeTest {
         @JvmStatic
         @BeforeAll
         fun writeWithDrivine050AndMigrate() {
+            // Once a JVM: a rerun of a failed test runs this again, over the graph it has migrated already.
+            if (::migration.isInitialized) return
             writeWithDrivine050()
             val provider = JdbcConnectionProvider.pooled(
                 "layout-050", DatabaseType.POSTGRES, PostgresTestContainer.getJdbcUrl(),

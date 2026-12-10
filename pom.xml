@@ -31,6 +31,8 @@
              this build. The `windows` profile swaps in mvn.cmd, as it does gradlew.bat. -->
         <store-layout-050.mvn>${maven.home}/bin/mvn</store-layout-050.mvn>
         <skipTests>false</skipTests>
+        <!-- Skipped with the tests: -DskipTests, or -Dmaven.test.skip=true through the profile below. -->
+        <store-layout-050.skip>${skipTests}</store-layout-050.skip>
     </properties>
 
     <profiles>
@@ -44,6 +46,18 @@
             <properties>
                 <codegen.gradlew>${project.basedir}/codegen-gradle/gradlew.bat</codegen.gradlew>
                 <store-layout-050.mvn>${maven.home}/bin/mvn.cmd</store-layout-050.mvn>
+            </properties>
+        </profile>
+        <profile>
+            <id>skip-store-layout-050-classpath</id>
+            <activation>
+                <property>
+                    <name>maven.test.skip</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <store-layout-050.skip>true</store-layout-050.skip>
             </properties>
         </profile>
     </profiles>
@@ -219,7 +233,9 @@
                         </configuration>
                     </execution>
                     <!-- Drivine 0.5.0's classpath, for the graph PostgresStoreLayoutUpgradeTest upgrades: see
-                         src/test/store-layout-050. Its own Maven run, so 0.5.0 never meets this module's Drivine. -->
+                         src/test/store-layout-050. Its own Maven run, so 0.5.0 never meets this module's Drivine.
+                         It reads the default settings and this build's local repository, and needs the network
+                         only until 0.5.0 and its dependencies are in that repository. -->
                     <execution>
                         <id>store-layout-050-classpath</id>
                         <phase>process-test-classes</phase>
@@ -227,7 +243,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
-                            <skip>${skipTests}</skip>
+                            <skip>${store-layout-050.skip}</skip>
                             <executable>${store-layout-050.mvn}</executable>
                             <workingDirectory>${project.basedir}/src/test/store-layout-050</workingDirectory>
                             <arguments>

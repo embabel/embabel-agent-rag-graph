@@ -29,10 +29,16 @@ import org.drivine.migration.StoreLayoutMigration
  *
  * Layout 1 can't tell a float that is a whole number from an integer, so the migration is told, label by label,
  * which properties hold floats: the embeddings of chunks and entities. Each is read off the fragment the store saves,
- * so a new float or temporal field is declared with no change here.
+ * so a new float or temporal field of a fragment in [SAVED_FRAGMENTS] is declared with no change here.
+ *
+ * A property bag's values are not declared: a chunk's, a document's or a section's `metadata.` properties, and an
+ * entity's own properties, are whatever the application put there. One that holds floats or dates is declared by the
+ * application, beside these:
  *
  * ```kotlin
- * val report = StoreLayoutMigration(provider).migrate(StoreLayoutDeclarations.all())
+ * val report = StoreLayoutMigration(provider).migrate(
+ *     StoreLayoutDeclarations.all() + Declaration("Chunk", "metadata.score", Kind.FLOAT),
+ * )
  * ```
  *
  * Neo4j, Memgraph and FalkorDB hold values natively and have no store layout.
@@ -41,7 +47,7 @@ import org.drivine.migration.StoreLayoutMigration
  */
 object StoreLayoutDeclarations {
 
-    /** The fragments the stores save: each node this module writes is one of them. */
+    /** The fragments the stores save: each node this module writes is one of them. A new saved fragment goes here. */
     internal val SAVED_FRAGMENTS = listOf(
         DocumentNode::class,
         ContainerSectionNode::class,
