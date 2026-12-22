@@ -7,7 +7,7 @@
 <br clear="left"/>
 
 A graph-backed RAG store for the Embabel Agent framework: documents, sections, chunks and named
-entities, with vector search, full-text search and context expansion. It runs on five databases
+entities, with vector search, full-text search and context expansion. It runs on six databases
 through [Drivine4j](https://github.com/liberation-data/drivine4j).
 
 ## Supported databases
@@ -19,6 +19,7 @@ through [Drivine4j](https://github.com/liberation-data/drivine4j).
 | **Memgraph** | Needs the `memgraph/memgraph-mage` image, which has the vector and text search modules. |
 | **Oracle** ![New](https://img.shields.io/badge/NEW-ff3e00?style=flat-square) | Oracle Database 23ai or later. No Cypher: Drivine reads with SQL/PGQ and writes rows. Needs the JDBC driver and the full Oracle Free image for full-text search. See [Oracle](#oracle). |
 | **Postgres** ![New](https://img.shields.io/badge/NEW-ff3e00?style=flat-square) | Postgres 14 or later. No Cypher: Drivine reads and writes plain SQL over two tables. Needs the JDBC driver, and pgvector for vector search. See [Postgres](#postgres). |
+| **SQLite** ![New](https://img.shields.io/badge/NEW-ff3e00?style=flat-square) | The whole graph, its full-text index and its vectors in one file — no server, no container. No Cypher: Drivine reads and writes plain SQL. Needs the JDBC driver; vector search is exact cosine-NN (no ANN yet). See [SQLite](#sqlite). |
 
 ## See it running
 
@@ -194,6 +195,55 @@ What differs on Postgres:
   different scale from Lucene's. A full-text score threshold tuned on Neo4j may cut differently, and
   has not been measured on Postgres.
 - `reembedAll` over stored embeddings of mixed dimensions has not been verified on Postgres.
+
+### SQLite
+
+The whole store — the graph, its full-text index and its vectors — lives in one file. There is no
+server and no container: the datasource is a path. SQLite does not speak Cypher: Drivine reads and
+writes plain SQL, and the store and the entity repository are the same classes as on the other
+engines.
+
+1. Add the JDBC driver. Drivine does not bring it:
+
+   ```xml
+   <dependency>
+       <groupId>org.xerial</groupId>
+       <artifactId>sqlite-jdbc</artifactId>
+   </dependency>
+   ```
+
+2. Point the datasource at the database file:
+
+   ```yaml
+   database:
+     datasources:
+       graph:
+         type: SQLITE
+         database-name: /var/lib/embabel/rag.db   # the path of the database file
+         default-graph-path: drivine              # names the graph's tables; this is the default
+   ```
+
+   Drivine makes the graph's tables the first time a manager speaks to the graph, creating the file
+   if it does not exist. `provision()` adds the indexes.
+
+3. Build the store and the entity repository as above.
+
+What differs on SQLite:
+
+- `DrivineNamedEntityDataRepository` throws `UnsupportedOperationException` when it is constructed
+  over a SQLite datasource: every statement in it is Cypher. Use `GraphObjectManagerEntityRepository`.
+- `CypherQueryTools` and `LogicalQueryResolver` run Cypher, so they do not apply.
+- Vector search is **exact** cosine nearest-neighbour: every candidate of the index's dimension is
+  scored, so recall is 1.0 and there is no beam to tune. Approximate (ANN) vector search is not yet
+  available on SQLite, which keeps it best suited to on-device, single-file corpora rather than very
+  large ones. A node embedded at another dimension is left out of the index.
+- Full-text search is ranked with BM25.
+- Full-text scores are on a different scale from Lucene's. A full-text score threshold tuned on
+  Neo4j may cut differently, and has not been measured on SQLite.
+- `reembedAll` over stored embeddings of mixed dimensions has not been verified on SQLite.
+
+Being a single file, SQLite needs no store-layout migration tooling of its own: a store written by an
+earlier release is brought up to date by Drivine on first use, as below.
 
 ### A Postgres or Oracle store from an earlier release
 
