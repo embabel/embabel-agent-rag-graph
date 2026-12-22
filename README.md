@@ -242,13 +242,14 @@ What differs on SQLite:
   Neo4j may cut differently, and has not been measured on SQLite.
 - `reembedAll` over stored embeddings of mixed dimensions has not been verified on SQLite.
 
-Being a single file, SQLite needs no store-layout migration tooling of its own: a store written by an
-earlier release is brought up to date by Drivine on first use, as below.
+No earlier release of this module ran on SQLite, so there is no store of its own to migrate. A SQLite
+graph written through Drivine itself in an earlier store layout is moved as a Postgres or Oracle one is,
+below; its backup is a copy of the file taken while nothing has it open.
 
-### A Postgres or Oracle store from an earlier release
+### A Postgres, Oracle or SQLite store from an earlier release
 
 Neo4j, Memgraph and FalkorDB hold values natively, and a store on them needs nothing when this module
-moves to a new Drivine. Postgres and Oracle keep the graph in tables whose layout Drivine versions:
+moves to a new Drivine. Postgres, Oracle and SQLite keep the graph in tables whose layout Drivine versions:
 
 - **A store this module wrote on Drivine 0.7.0 or earlier** (up to and including the builds on Drivine
   0.5.0) is in store layout 1. Drivine 10 refuses it on its first connection with a
@@ -340,12 +341,13 @@ Supporting classes:
 
 ### Drivine
 
-Drivine is why one store runs on five databases. A view says what to load, a chunk and what is
+Drivine is why one store runs on six databases. A view says what to load, a chunk and what is
 related to it, and not how; Drivine writes the statement in each database's language: Cypher for Neo4j,
 FalkorDB and Memgraph, each in its own dialect, SQL/PGQ over two tables for Oracle, and plain SQL
-over the same two tables for Postgres. Vector and full-text indexes differ more than queries do
+over the same two tables for Postgres and SQLite. Vector and full-text indexes differ more than queries do
 (procedures on Neo4j, Redis commands on FalkorDB, MAGE modules on Memgraph, a vector index and an
-Oracle Text index on Oracle, pgvector and `pg_trgm` indexes on Postgres) and Drivine creates and
+Oracle Text index on Oracle, pgvector and `pg_trgm` indexes on Postgres, an exact cosine scan and a
+BM25 index on SQLite) and Drivine creates and
 queries each of them the same way.
 
 Filtered vector search in the store is one call. `ChunkNodeQueryDsl` is generated from the `ChunkNode`
@@ -362,7 +364,7 @@ val nearest: List<Scored<ChunkNode>> = gom.loadNearest(
 }
 ```
 
-That reads the chunk vector index on any of the five databases. The same call with no `where` is an
+That reads the chunk vector index on any of the six databases. The same call with no `where` is an
 unfiltered search, and `gom.loadMatching` is its full-text counterpart.
 
 It costs little. A load or a save is one statement and one round trip however many relationships it
@@ -375,7 +377,7 @@ assignees, topics and comments takes 1.5 to 3.5 ms on each of them.
 
 `GraphObjectManagerStore` reads and writes through Drivine's `StatelessGraphObjectManager`: `@NodeFragment`
 models, `@GraphView`s and the generated query DSL. Drivine writes the Cypher for the configured
-engine, so one model runs on Neo4j, FalkorDB, Memgraph, Oracle and Postgres. A hand-written statement runs wherever
+engine, so one model runs on Neo4j, FalkorDB, Memgraph, Oracle, Postgres and SQLite. A hand-written statement runs wherever
 its author tried it.
 
 - Express a new read or write as a fragment, a view or a DSL query first.
@@ -388,7 +390,7 @@ its author tried it.
   loaded chunk that is changed and written back is saved one at a time, as `reembedAll` does.
 
 One site in the store is still Cypher: the entity-to-chunk lookup, because the entity label is
-configuration and a fragment's labels are fixed at compile time. On Oracle and Postgres it loads what
+configuration and a fragment's labels are fixed at compile time. On Oracle, Postgres and SQLite it loads what
 the entity is related to through the object manager instead.
 
 ## Testing
@@ -406,6 +408,13 @@ The Oracle and Postgres tests are part of a plain run. They start Oracle Free
 ```bash
 mvn test -Dtest='Oracle*'
 mvn test -Dtest='Postgres*'
+```
+
+The SQLite tests need no container: each class works in its own temporary file, removed when the
+class finishes.
+
+```bash
+mvn test -Dtest='Sqlite*'
 ```
 
 ## License

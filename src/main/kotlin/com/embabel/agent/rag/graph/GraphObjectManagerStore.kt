@@ -712,7 +712,7 @@ class GraphObjectManagerStore(
 
     // Entity → chunk is a relationship traversal — kept as Cypher; entities are not modelled yet.
     override fun findChunksForEntity(entityId: String): List<Chunk> {
-        // Oracle and Postgres do not speak Cypher: there the chunks are loaded as what the entity is related to.
+        // Oracle, Postgres and SQLite do not speak Cypher: there the chunks are loaded as what the entity is related to.
         if (!persistenceManager.type.speaksCypher) {
             val chunks = gom.edges.loadRelated(NodeRef(EntityNode::class.java, entityId), "HAS_ENTITY", Direction.INCOMING, ChunkNode::class.java)
             return findAllChunksById(chunks.map { it.id }).toList()

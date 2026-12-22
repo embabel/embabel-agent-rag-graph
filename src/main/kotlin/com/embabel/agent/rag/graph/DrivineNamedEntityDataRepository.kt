@@ -117,7 +117,7 @@ data class DrivineNamedEntityDataRepository @JvmOverloads constructor(
     private val logger = loggerFor<DrivineNamedEntityDataRepository>()
 
     init {
-        // Every statement of this repository is Cypher, written by hand. Oracle and Postgres speak SQL.
+        // Every statement of this repository is Cypher, written by hand. Oracle, Postgres and SQLite speak SQL.
         if (!persistenceManager.type.speaksCypher) {
             throw UnsupportedOperationException(
                 "DrivineNamedEntityDataRepository writes Cypher, which ${persistenceManager.type} does not speak. Use GraphObjectManagerEntityRepository."
