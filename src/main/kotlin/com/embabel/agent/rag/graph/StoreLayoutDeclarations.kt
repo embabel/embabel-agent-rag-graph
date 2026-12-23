@@ -24,7 +24,7 @@ import org.drivine.migration.Declaration
 import org.drivine.migration.StoreLayoutMigration
 
 /**
- * What Drivine's store layout migration must be told of this module's nodes, to move a Postgres or Oracle graph
+ * What Drivine's store layout migration must be told of this module's nodes, to move a Postgres, Oracle or SQLite graph
  * written in store layout 1 (this module on Drivine 0.7.0 or earlier, 0.5.0 included) to the layout Drivine reads now.
  *
  * Layout 1 can't tell a float that is a whole number from an integer, so the migration is told, label by label,

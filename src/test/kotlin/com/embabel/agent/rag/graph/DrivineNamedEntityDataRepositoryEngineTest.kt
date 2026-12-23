@@ -46,7 +46,7 @@ class DrivineNamedEntityDataRepositoryEngineTest {
     }
 
     @ParameterizedTest
-    @EnumSource(value = DatabaseType::class, names = ["ORACLE", "POSTGRES"])
+    @EnumSource(value = DatabaseType::class, names = ["ORACLE", "POSTGRES", "SQLITE"])
     fun `is refused on an engine that does not speak Cypher, naming the engine`(type: DatabaseType) {
         val e = assertThrows<UnsupportedOperationException> { repositoryOn(type) }
         assertTrue(e.message.orEmpty().contains(type.toString()), e.message)
