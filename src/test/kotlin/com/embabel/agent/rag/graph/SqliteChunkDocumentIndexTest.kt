@@ -27,6 +27,7 @@ import org.drivine.connection.DatabaseType
 import org.drivine.manager.GraphObjectManagerFactory
 import org.drivine.manager.PersistenceManager
 import org.drivine.manager.PersistenceManagerFactory
+import org.drivine.query.QuerySpecification
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -40,14 +41,12 @@ import org.springframework.context.annotation.Primary
 import org.springframework.context.annotation.Profile
 import org.springframework.test.context.ActiveProfiles
 import java.nio.file.Path
-import java.sql.DriverManager
 
 /**
  * Storing a document reads its chunks by their document (`createInternalRelationships`), and on SQLite an index serves
  * that read only where it is declared on the chunk label itself: the one on `ContentElement (root_document_id, ordinal)`
  * is a partial index of that label, which a read naming the chunk label alone can't use, so every chunk in the store was
- * read for each document stored (#91). This holds the provisioned store to an index of the chunk label over
- * `root_document_id`, read from SQLite's own catalog.
+ * read for each document stored (#91). This holds that read, on a provisioned store, to SQLite's plan searching an index.
  */
 @SpringBootTest(classes = [SqliteChunkDocumentIndexTest.Config::class])
 @ActiveProfiles("sqlite")
@@ -87,22 +86,21 @@ class SqliteChunkDocumentIndexTest {
     lateinit var gomStore: GraphObjectManagerStore
 
     @Autowired
-    lateinit var properties: GraphRagServiceProperties
+    lateinit var persistenceManager: PersistenceManager
 
     @Test
-    fun `the provisioned store keeps an index of the chunk label over its document`() {
+    fun `reading a document's chunks searches an index of the chunk label, not every node`() {
         gomStore.provision()
-        val chunkLabel = "\"${properties.chunkNodeName}\""
-        val indexes = DriverManager.getConnection("jdbc:sqlite:$DB_FILE").use { connection ->
-            connection.createStatement().use { statement ->
-                statement.executeQuery("SELECT sql FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").use { rows ->
-                    generateSequence { if (rows.next()) rows.getString(1) else null }.toList()
-                }
-            }
-        }
+        // The read createInternalRelationships makes through the object manager, as Cypher: the chunk label alone,
+        // matched by its document.
+        val plan = persistenceManager.plan(
+            QuerySpecification
+                .withStatement("MATCH (c:Chunk) WHERE c.root_document_id = \$id RETURN c.id")
+                .bind(mapOf("id" to "doc-1")),
+        )
         assertTrue(
-            indexes.any { "root_document_id" in it && chunkLabel in it && "ordinal" !in it },
-            "an index of $chunkLabel over root_document_id, among: ${indexes.filter { "root_document_id" in it }}",
+            plan.lines.any { it.startsWith("SEARCH") && "USING INDEX" in it } && plan.lines.none { it.startsWith("SCAN") },
+            "SQLite's plan for a document's chunks: ${plan.lines} ${plan.none ?: ""}",
         )
     }
 
