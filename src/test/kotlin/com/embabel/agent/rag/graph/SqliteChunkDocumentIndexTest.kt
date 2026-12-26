@@ -99,12 +99,15 @@ class SqliteChunkDocumentIndexTest {
                 .bind(mapOf("id" to "doc-1")),
         )
         assertTrue(
-            plan.lines.any { it.startsWith("SEARCH") && "USING INDEX" in it } && plan.lines.none { it.startsWith("SCAN") },
+            plan.lines.any { it.startsWith("SEARCH") && USES_INDEX in it } && plan.lines.none { it.startsWith("SCAN") },
             "SQLite's plan for a document's chunks: ${plan.lines} ${plan.none ?: ""}",
         )
     }
 
     companion object {
+        // A search of an index, covering or not (SQLite says COVERING when the index alone answers the read).
+        private val USES_INDEX = Regex("USING (COVERING )?INDEX")
+
         internal val DB_FILE: Path = SqliteTestDatabase.newDatabaseFile()
 
         @JvmStatic
