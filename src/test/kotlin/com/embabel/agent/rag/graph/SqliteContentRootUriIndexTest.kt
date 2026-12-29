@@ -92,8 +92,9 @@ class SqliteContentRootUriIndexTest {
     @Test
     fun `finding a document by its uri searches an index, not every content element`() {
         gomStore.provision()
-        // The read findContentRootByUri makes through the object manager, as Cypher: the ContentElement label, matched
-        // by uri and narrowed to documents.
+        // The read findContentRootByUri makes, stated as Cypher (the object manager writes its SQL directly, and plan
+        // takes only Cypher): the ContentElement label, matched by uri and narrowed to documents. Its SQL compares uri
+        // through the same expressions as the object manager's, so the plan is the one that read gets.
         val plan = persistenceManager.plan(
             QuerySpecification
                 .withStatement("MATCH (n:ContentElement:Document:ContentRoot) WHERE n.uri = \$uri RETURN n.id")
