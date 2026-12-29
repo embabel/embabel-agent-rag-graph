@@ -236,6 +236,10 @@ class GraphObjectManagerStore(
     // Mirrors outline's `where` and `orderBy`, so a document's sections are read off the index in order.
     private val sectionOrderIndex = RangeIndexSpec(CONTENT_ELEMENT_LABEL, listOf("root_document_id", "ordinal"))
 
+    // What a document is found by (existsRootWithUri, findContentRootByUri, and so outline and deleteRootAndDescendants):
+    // its uri, under ContentElement. Without it, finding one document read every document, section and chunk.
+    private val contentUriIndex = RangeIndexSpec(CONTENT_ELEMENT_LABEL, listOf("uri"))
+
     // What chunksOf looks a section's chunks up by: the leaf they were cut from, or the section holding them.
     private val chunkSectionIndexes = listOf(
         RangeIndexSpec(properties.chunkNodeName, listOf("leaf_section_id")),
@@ -257,7 +261,7 @@ class GraphObjectManagerStore(
             vectorIndexes = listOf(chunkVectorIndex),
             fullTextIndexes = listOf(chunkFullTextIndex),
             constraints = listOf(UniquenessConstraintSpec(properties.entityNodeName, "id")),
-            rangeIndexes = contentElementIdIndexes + sectionOrderIndex + chunkSectionIndexes,
+            rangeIndexes = contentElementIdIndexes + sectionOrderIndex + contentUriIndex + chunkSectionIndexes,
         )
         logger.info("Provisioning complete")
     }
