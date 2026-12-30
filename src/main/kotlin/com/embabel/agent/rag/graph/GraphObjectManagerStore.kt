@@ -246,6 +246,12 @@ class GraphObjectManagerStore(
         RangeIndexSpec(properties.chunkNodeName, listOf("container_section_id")),
     )
 
+    // What storing a document reads its chunks by (createInternalRelationships): their document. A chunk is a
+    // ContentElement too, but the index sectionOrderIndex declares is the ContentElement label's, and a read that names
+    // the chunk label alone can't use it on a store whose index is of one label, as SQLite's partial index is: there
+    // storing one document read every chunk in the store (#91).
+    private val chunkDocumentIndex = RangeIndexSpec(properties.chunkNodeName, listOf("root_document_id"))
+
     /*
      * What every save, parent link and next-chunk link finds its nodes by, declared on the model as
      * `@NodeId @RangeIndex` on the fragments those statements name ([CONTENT_ID_FRAGMENTS]). Their labels
@@ -261,7 +267,7 @@ class GraphObjectManagerStore(
             vectorIndexes = listOf(chunkVectorIndex),
             fullTextIndexes = listOf(chunkFullTextIndex),
             constraints = listOf(UniquenessConstraintSpec(properties.entityNodeName, "id")),
-            rangeIndexes = contentElementIdIndexes + sectionOrderIndex + contentUriIndex + chunkSectionIndexes,
+            rangeIndexes = contentElementIdIndexes + sectionOrderIndex + contentUriIndex + chunkSectionIndexes + chunkDocumentIndex,
         )
         logger.info("Provisioning complete")
     }
