@@ -425,13 +425,14 @@ class SqliteStoreQueryPlansTest {
             "Vector search on SQLite is exact: each vector of the label is compared with the query's (no ANN index, see the README)."
         private const val CATCH_UP =
             "Drivine's full-text catch-up, the first search after a write: it joins the index's queue to the nodes by scanning " +
-                "the label rather than looking each queued node up by its id (Drivine issue drafted for #99)."
+                "the label rather than looking each queued node up by its id (drivine-cypher-spec#1023)."
         private const val BM25 =
-            "Drivine's BM25 scoring works out the corpus's size and mean length by reading every node of the label's text at " +
-                "each search (Drivine issue drafted for #99)."
+            "Drivine's BM25 scoring works out the corpus's size and mean length by reading the text of every node of the " +
+                "labels at each search, where they are more than the index's one label: the filtered search names " +
+                "ContentElement as well as Chunk, as its filters resolve against ChunkNode (drivine-cypher-spec#1024)."
         private const val CASCADE =
             "Drivine's delete cascade: SQLite's plan for its walk of HAS_PARENT reads the nodes and relationships it joins " +
-                "rather than following the walk by id (Drivine issue drafted for #99)."
+                "rather than following the walk by id (drivine4j#1039)."
 
         private val EXPECTED_SCANS: List<ExpectedScan> = listOf(
             ExpectedScan("count: chunks", NODES, COUNT, COUNTS),
@@ -444,7 +445,6 @@ class SqliteStoreQueryPlansTest {
             ExpectedScan("entity: vectorSearch", NODES, "drivine_similarity(", VECTORS),
             ExpectedScan("textSearch", NODES, "INSERT INTO drivine_t2_", CATCH_UP),
             ExpectedScan("entity: textSearch", NODES, "INSERT INTO drivine_t2_", CATCH_UP),
-            ExpectedScan("textSearch", NODES, "AVG(l.len)", BM25),
             ExpectedScan("textSearchWithFilter", NODES, "AVG(l.len)", BM25),
             ExpectedScan("deleteRootAndDescendants", NODES, "COUNT(DISTINCT beyond_.nid)", CASCADE),
             ExpectedScan("deleteRootAndDescendants", RELATIONSHIPS, "COUNT(DISTINCT beyond_.nid)", CASCADE),
