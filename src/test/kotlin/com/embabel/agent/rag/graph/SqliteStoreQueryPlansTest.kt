@@ -231,6 +231,15 @@ class SqliteStoreQueryPlansTest {
             operations.all { it.statements.isNotEmpty() },
             "each operation sent SQLite a statement: ${operations.filter { it.statements.isEmpty() }.map { it.name }}",
         )
+        // The writes run their statements inside Drivine's SQL functions, seen only while the data source's own
+        // registration of them is the one SQLite calls: if a Drivine upgrade renames one or changes its arity, the
+        // writes' statements go unseen, and this says so rather than passing on the reads alone.
+        listOf("save a document, chunk and embed it", "deleteRootAndDescendants", "entity: save").forEach { name ->
+            assertTrue(
+                operations.single { it.name == name }.statements.any { it.nested && it.isPlanned() },
+                "[$name] ran no statement inside Drivine's SQL functions: are StatementCapturingDataSource's still Drivine's?",
+            )
+        }
         val unexpected = scans.filter { scan -> EXPECTED_SCANS.none { it.covers(scan) } }
         assertTrue(
             unexpected.isEmpty(),
@@ -397,6 +406,10 @@ class SqliteStoreQueryPlansTest {
         /**
          * A statement that reads every row of [table] it names, and why. It is told by the [operation] that sends it and a
          * piece of its SQL, [sql], so another statement of the same operation that scans is still caught.
+         *
+         * To add one, when the test names a scan the store cannot avoid: take the operation's name and the table as the
+         * failure gives them, a piece of the SQL that only that statement has (not one the operation's other reads share),
+         * and say why the scan is wanted or whose fix it waits on. An entry whose scan stops is reported, to be removed.
          */
         private data class ExpectedScan(val operation: String, val table: String, val sql: String, val why: String) {
             fun covers(scan: Scan) = scan.operation == operation && scan.table == table && sql in scan.sql
