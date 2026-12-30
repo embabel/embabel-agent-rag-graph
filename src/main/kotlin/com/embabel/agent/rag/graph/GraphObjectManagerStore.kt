@@ -296,8 +296,11 @@ class GraphObjectManagerStore(
         gom.saveAll(nodes)
     }
 
+    // No ids, no read. An empty list is not just a wasted round trip: on SQLite, with no element to tell its type, the
+    // membership test is compiled without the typed comparison the id index serves, and every chunk in the store is read
+    // to find none (#99). chunksOf asks with none whenever a section has no chunks of its own.
     override fun findAllChunksById(chunkIds: List<String>): Iterable<Chunk> =
-        gom.loadAll<ChunkNode> {
+        if (chunkIds.isEmpty()) emptyList() else gom.loadAll<ChunkNode> {
             where { query.id inList chunkIds }
         }.map { it.toCoreType() }
 
