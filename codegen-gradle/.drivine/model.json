@@ -212,6 +212,31 @@
       ]
     },
     {
+      "id": "com.embabel.agent.rag.graph.model.ChunkTextFragment",
+      "name": "ChunkTextFragment",
+      "labels": [
+        "Chunk"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "text",
+          "stored": "text",
+          "type": "string",
+          "nullable": false,
+          "index": "fullText",
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
       "id": "com.embabel.agent.rag.graph.model.ContainerSectionHeading",
       "name": "ContainerSectionHeading",
       "labels": [

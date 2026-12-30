@@ -16,6 +16,7 @@
 package com.embabel.agent.rag.graph
 
 import com.embabel.agent.rag.graph.model.ChunkNode
+import com.embabel.agent.rag.graph.model.ChunkTextFragment
 import com.embabel.agent.rag.graph.test.DeterministicEmbeddingModel
 import com.embabel.agent.rag.ingestion.ChunkTransformer
 import com.embabel.agent.rag.ingestion.ContentChunker
@@ -51,7 +52,7 @@ class FacetThresholdRoutingTest {
 
     private val gom = mockk<StatelessGraphObjectManager>().apply {
         every {
-            loadMatching(ChunkNode::class.java, any<String>(), any<Int>(), capture(fullTextThreshold))
+            loadMatching(ChunkTextFragment::class.java, any<String>(), any<Int>(), capture(fullTextThreshold))
         } returns emptyList()
         every {
             loadNearest(ChunkNode::class.java, any<List<Float>>(), any<Int>(), capture(vectorThreshold))

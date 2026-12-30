@@ -26,6 +26,7 @@ import com.embabel.agent.rag.graph.model.ChunkExpandView
 import com.embabel.agent.rag.graph.model.ChunkNode
 import com.embabel.agent.rag.graph.model.EntityNode
 import com.embabel.agent.rag.graph.model.ChunkPlaceFragment
+import com.embabel.agent.rag.graph.model.ChunkTextFragment
 import com.embabel.agent.rag.graph.model.ContentElementFragment
 import com.embabel.agent.rag.graph.model.NextChunkLinkView
 import com.embabel.agent.rag.graph.model.ParentLinkView
@@ -296,8 +297,11 @@ class GraphObjectManagerStore(
         gom.saveAll(nodes)
     }
 
+    // No ids, no read. An empty list is not just a wasted round trip: on SQLite, with no element to tell its type, the
+    // membership test is compiled without the typed comparison the id index serves, and every chunk in the store is read
+    // to find none (#99, drivine-cypher-spec#1025). chunksOf asks with none whenever a section has no chunks of its own.
     override fun findAllChunksById(chunkIds: List<String>): Iterable<Chunk> =
-        gom.loadAll<ChunkNode> {
+        if (chunkIds.isEmpty()) emptyList() else gom.loadAll<ChunkNode> {
             where { query.id inList chunkIds }
         }.map { it.toCoreType() }
 
@@ -413,10 +417,17 @@ class GraphObjectManagerStore(
     private fun <T> requiringIdentifiers(query: String, search: (String) -> List<T>): List<T> =
         searchPreparedQuery(query, properties.queryMode, requiredTermExtractor, search)
 
-    private fun runFullTextSearch(query: String, topK: Int, threshold: Double): List<SimilarityResult<out Chunk>> =
-        gom.loadMatching<ChunkNode>(query, topK, threshold)
-            .map { SimilarityResult.create(it.value.toCoreType(), it.score) }
+    // The search names Chunk alone ([ChunkTextFragment]), the label of its index, and then reads the chunks it found by
+    // their ids. A search of ChunkNode names ContentElement too, and on SQLite that made each search read the text of
+    // every chunk for BM25's corpus figures (#99, drivine-cypher-spec#1024). The filtered search still names both: its
+    // filters resolve against ChunkNode's properties.
+    private fun runFullTextSearch(query: String, topK: Int, threshold: Double): List<SimilarityResult<out Chunk>> {
+        val found = gom.loadMatching<ChunkTextFragment>(query, topK, threshold)
+        val chunks = findAllChunksById(found.map { it.value.id }).associateBy { it.id }
+        // A chunk deleted between the search and the read is left out.
+        return found.mapNotNull { hit -> chunks[hit.value.id]?.let { SimilarityResult.create(it, hit.score) } }
             .also { warnIfThresholdSuppressedResults(query, threshold, it.size) }
+    }
 
     /**
      * Explain an empty full-text result set that the caller's threshold most likely caused.

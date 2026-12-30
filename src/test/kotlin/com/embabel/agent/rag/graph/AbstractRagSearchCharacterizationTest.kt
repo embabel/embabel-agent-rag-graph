@@ -339,6 +339,40 @@ abstract class AbstractRagSearchCharacterizationTest {
         )
     }
 
+    /*
+     * The unfiltered search names Chunk alone and then reads the chunks it found (#99); it searched ChunkNode, which
+     * names ContentElement too. Held here to the old search's chunks and scores on every engine, as
+     * SqliteChunkTextSearchTest holds it at scale on SQLite. A word only this test writes, at a different count in
+     * each chunk, so that other tests' chunks don't take part and the scores differ; compared as sets of chunk and
+     * score, since engines may order equal scores either way.
+     */
+    @Test
+    fun `full-text search finds the chunks and scores a search of chunks as content elements found`() {
+        val token = "zq" + UUID.randomUUID().toString().filter { it.isLetter() }.take(8)
+        val chain = seedDocument(
+            (1..4).joinToString("\n\n") { n ->
+                "Paragraph $n names ${"$token ".repeat(n)}among other words. " +
+                    "It describes retrieval, chunking and adjacency at enough length that the chunker " +
+                    "cuts this document into several chunks rather than one. ".repeat(12)
+            },
+        )
+        val holding = chain.filter { token in it.text }.map { it.id }.toSet()
+        assertTrue(holding.size > 1, "[$engineName] the token should be in several chunks; got ${holding.size}")
+        // Wait until the index holds every one of them (full-text indexes populate asynchronously).
+        for (attempt in 1..40) {
+            if (store.textSearchChunks(token, 20).map { chunkOf(it).id }.toSet() == holding) break
+            Thread.sleep(250)
+        }
+
+        val before = gomFactory.stateless("graph").loadMatching(ChunkNode::class.java, token, 20, 0.0)
+            .associate { it.value.id to it.score }
+        val after = store.textSearchChunks(token, 20).associate { chunkOf(it).id to it.score }
+
+        assertEquals(holding, after.keys, "[$engineName] the chunks found")
+        assertEquals(before.keys, after.keys, "[$engineName] the chunks the old search found")
+        before.forEach { (id, score) -> assertEquals(score, after.getValue(id), 1e-9, "[$engineName] score of $id") }
+    }
+
     @Test
     fun `vector search retrieves the semantically-identical chunk`() {
         val chunks = seedDocument(
