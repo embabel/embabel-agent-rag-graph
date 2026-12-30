@@ -27,8 +27,11 @@ import org.drivine.connection.DatabaseType
 import org.drivine.manager.GraphObjectManagerFactory
 import org.drivine.manager.PersistenceManager
 import org.drivine.manager.PersistenceManagerFactory
+import org.drivine.query.QueryPlan
 import org.drivine.query.QuerySpecification
+import org.drivine.schema.RangeIndexSpec
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -91,17 +94,30 @@ class SqliteChunkDocumentIndexTest {
     @Test
     fun `reading a document's chunks searches an index of the chunk label, not every node`() {
         gomStore.provision()
-        // The read createInternalRelationships makes through the object manager, as Cypher: the chunk label alone,
-        // matched by its document.
-        val plan = persistenceManager.plan(
-            QuerySpecification
-                .withStatement("MATCH (c:Chunk) WHERE c.root_document_id = \$id RETURN c.id")
-                .bind(mapOf("id" to "doc-1")),
-        )
-        assertTrue(
-            plan.lines.any { it.startsWith("SEARCH") && USES_INDEX in it } && plan.lines.none { it.startsWith("SCAN") },
-            "SQLite's plan for a document's chunks: ${plan.lines} ${plan.none ?: ""}",
-        )
+        assertTrue(searchesAnIndex(), "SQLite's plan for a document's chunks: ${documentChunksPlan()}")
+    }
+
+    @Test
+    fun `a store provisioned before the chunk document index gains it at its next provisioning`() {
+        gomStore.provision()
+        // A store made before #91: every other index is there, the chunk one by document is not.
+        persistenceManager.indexes.drop(RangeIndexSpec("Chunk", listOf("root_document_id")))
+        assertFalse(searchesAnIndex(), "without the index the read scans: ${documentChunksPlan()}")
+
+        gomStore.provision()
+        assertTrue(searchesAnIndex(), "after provisioning again: ${documentChunksPlan()}")
+    }
+
+    // The read createInternalRelationships makes through the object manager, as Cypher: the chunk label alone,
+    // matched by its document.
+    private fun documentChunksPlan(): QueryPlan = persistenceManager.plan(
+        QuerySpecification
+            .withStatement("MATCH (c:Chunk) WHERE c.root_document_id = \$id RETURN c.id")
+            .bind(mapOf("id" to "doc-1")),
+    )
+
+    private fun searchesAnIndex(): Boolean = documentChunksPlan().lines.let { lines ->
+        lines.any { it.startsWith("SEARCH") && USES_INDEX in it } && lines.none { it.startsWith("SCAN") }
     }
 
     companion object {
